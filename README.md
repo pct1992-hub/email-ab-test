@@ -1,6 +1,6 @@
 # Which email should the retailer send?
 
-Analysis of a real randomized test of two marketing emails on 64,000 customers, using SQL (PostgreSQL) and R.
+Analysis of a real randomized test of two marketing emails on 64,000 customers, using SQL (PostgreSQL), R, and Tableau.
 
 **The finding.** Both emails raised spending over two weeks, and the men's merchandise email raised it more than the women's. The recommendation is to send the men's email to every customer who bought within the past year, as long as it costs less than break-even. The test gives no reliable basis for sending different emails to different customers.
 
@@ -16,6 +16,7 @@ Customers who got no email spent $0.65 on average. The gap between the two email
 
 ## Read more
 
+- [Interactive dashboard](https://public.tableau.com/app/profile/peter.thompson3425/viz/EmailABTest/1_Result) on Tableau Public, with a break-even calculator
 - [One-page recommendation](report/recommendation.pdf), written for a marketing director
 - [Full report](report/report.pdf)
 - [Analysis plan](analysis_plan.md), saved before any results were calculated by email group
