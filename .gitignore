@@ -17,3 +17,6 @@ practice_questions.md
 .quarto/
 *_files/
 *.typ
+
+# Tableau recovery files
+*.twbr
