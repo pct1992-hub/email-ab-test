@@ -156,7 +156,7 @@ Every "send" recommendation depends on break-even. A targeting recommendation al
 
 ## 9. Limits of this plan
 
-- **The results have been public since 2008.** This plan can't prove that nobody had seen them. The AI assistant that helped draft it has some knowledge of published analyses of this dataset from its training. No results were used to make these choices, and each one has a stated reason so readers can judge it for themselves.
+- **The results have been public since 2008.** This plan can't prove that nobody had seen them. Some published results for this dataset were already known when the plan was drafted. None were used to make these choices, and each one has a stated reason so readers can judge it for themselves.
 - **One retailer, one campaign, two weeks.** Some purchases may only have been pulled forward.
 - **Recent customers only.** Nothing here applies to people who hadn't bought within the past year.
 - **Merchandise and message are mixed.** The test can't say why one email did better.
@@ -168,4 +168,4 @@ Any change will be added here with its date and reason, and with a note on wheth
 
 | Date | Change | Reason | Results seen? |
 | :--- | :--- | :--- | :--- |
-| | | | |
+| 2026-12-27 | Section 9: reworded the note about prior knowledge of published results | Wording only, at the author's preference. The measures, tests, segments, and decision rules are unchanged. | Yes |

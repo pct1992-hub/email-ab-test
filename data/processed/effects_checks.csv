@@ -1,0 +1,10 @@
+"check","comparison","difference","lower_95","upper_95","agrees_about_zero","largest_move"
+"bootstrap","Men's email vs no email",0.769827155894536,0.487092833330142,1.05441544959897,TRUE,0.00343025473151444
+"bootstrap","Women's email vs no email",0.424412215936597,0.170790695598527,0.679393025682769,TRUE,0.0035894827976161
+"bootstrap","Men's email vs women's email",0.34541493995794,0.0314237623974663,0.658928661707277,TRUE,0.00181824282577456
+"adjusted_regression","Men's email vs no email",0.766429561912794,0.482021661670596,1.05083746215499,TRUE,NA
+"adjusted_regression","Women's email vs no email",0.425769958904735,0.170458445606618,0.681081472202851,TRUE,NA
+"adjusted_regression","Men's email vs women's email",0.340659603007939,0.028204134492836,0.653115071523041,TRUE,NA
+"capped_spend","Men's email vs no email",0.769827155894536,0.485139732568407,1.05451457922067,TRUE,NA
+"capped_spend","Women's email vs no email",0.424412215936597,0.168956789883779,0.679867641989414,TRUE,NA
+"capped_spend","Men's email vs women's email",0.34541493995794,0.0325614496260951,0.658268430289784,TRUE,NA
