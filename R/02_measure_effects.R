@@ -124,6 +124,20 @@ width <- welch$upper_95 - welch$lower_95
 moved <- pmax(abs(checks$lower_95 - welch$lower_95), abs(checks$upper_95 - welch$upper_95)) / width
 checks$largest_move <- ifelse(checks$check == "bootstrap", moved, NA)
 
+# --- Exploratory, not in the plan ---------------------------------------------------
+# Added after seeing that the planned cap equals the largest spend and so changes
+# nothing. Lower caps show whether the largest orders drive the answer.
+lower_caps <- do.call(rbind, lapply(c(0.95, 0.90), function(level) {
+  lower_cap <- unname(quantile(customers$spend[customers$spend > 0], level))
+  customers$capped_spend <<- pmin(customers$spend, lower_cap)
+  data.frame(cap_percentile = level, cap = lower_cap,
+             do.call(rbind, lapply(1:3, function(i) {
+               welch_row(i, "capped_spend")[c("comparison", "difference", "lower_95", "upper_95", "p_value")]
+             })))
+}))
+lower_caps$adjusted_p_value <- ave(lower_caps$p_value, lower_caps$cap_percentile,
+                                   FUN = function(p) p.adjust(p, method = "holm"))
+
 # --- 4. SQL and R must agree --------------------------------------------------------
 both <- merge(effects, from_sql, by = c("measure", "comparison"), suffixes = c("_r", "_sql"))
 stopifnot(nrow(both) == 9,
@@ -135,6 +149,7 @@ columns <- c("role", "measure", "comparison", "first_group_average", "second_gro
              "difference", "lower_95", "upper_95", "p_value", "adjusted_p_value", "result")
 write.csv(effects[columns], "data/processed/effects.csv", row.names = FALSE)
 write.csv(checks, "data/processed/effects_checks.csv", row.names = FALSE)
+write.csv(lower_caps, "data/processed/effects_exploratory.csv", row.names = FALSE)
 
 options(width = 200, digits = 4)
 print(effects[columns[-1]], row.names = FALSE)
@@ -143,4 +158,6 @@ if (cap >= max(customers$spend)) {
   cat("Note: the cap equals the largest spend, so the capped check changes nothing.\n")
 }
 print(checks, row.names = FALSE)
+cat("\nExploratory: spend with lower caps\n")
+print(lower_caps, row.names = FALSE)
 cat("\nSQL and R agree on all nine differences.\n")
