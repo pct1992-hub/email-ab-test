@@ -13,6 +13,12 @@ effects  <- read.csv("data/processed/effects.csv")   # run from the project fold
 segments <- read.csv("data/processed/segments.csv")
 tests    <- read.csv("data/processed/segment_tests.csv")
 
+# Title Case for the labels that head the dashboard's rows and columns
+title_case <- function(x) {
+  x <- gsub("(^|[ -])([a-z])", "\\1\\U\\2", x, perl = TRUE)
+  gsub(" (Or|Vs)\\b", " \\L\\1", x, perl = TRUE)
+}
+
 spend <- effects[effects$measure == "spend_per_customer", ]
 comparisons <- data.frame(
   sort_order           = seq_len(nrow(spend)),
@@ -47,6 +53,13 @@ by_segment <- data.frame(
   upper_95     = by_segment$upper_95,
   planned      = by_segment$planned
 )
+
+comparisons$comparison  <- title_case(comparisons$comparison)
+emails$email            <- title_case(emails$email)
+by_segment$segment_type <- title_case(by_segment$segment_type)
+by_segment$segment      <- title_case(by_segment$segment)
+by_segment$email        <- title_case(by_segment$email)
+by_segment$type_result  <- sub(": i", ": I", title_case(by_segment$type_result))
 
 stopifnot(nrow(comparisons) == 3, nrow(emails) == 2, nrow(by_segment) == 20,
           !anyNA(by_segment))
