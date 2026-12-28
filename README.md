@@ -56,6 +56,7 @@ The report has the full list.
 | `R/` | Statistical tests, checks, and break-even |
 | `data/processed/` | Saved results, which the report reads |
 | `report/` | The report and recommendation, in Quarto |
+| `dashboard/` | Tableau workbook and the files it reads |
 
 The source is one flat file. The SQL splits it by design into three related tables, as a company would store them: `customers`, `email_assignments`, and `outcomes`.
 
@@ -71,7 +72,7 @@ You need PostgreSQL, R, and [Quarto](https://quarto.org) 1.4 or later, which can
    install.packages(c("DBI", "RPostgres", "nnet", "sandwich", "ggplot2", "knitr", "rmarkdown"))
    ```
 5. Add your database password to `.Renviron` as `EMAIL_AB_PASSWORD=your_password`, then restart R. Never put it in the code.
-6. From the project folder, run `R/01` to `R/06` in order.
+6. From the project folder, run `R/01` to `R/07` in order.
 7. Render the report:
    ```
    quarto render report/report.qmd

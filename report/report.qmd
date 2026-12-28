@@ -182,7 +182,7 @@ kable(
 ```{r}
 #| label: fig-segments
 #| fig-cap: "Estimated effect of each email against no email, by segment, with 95% intervals. The four segment types are four views of the same customers. None of the differences between segments is reliable."
-#| fig-alt: "Dot plot with intervals for the men's and women's email effects within nine customer segments. The intervals within each segment type overlap widely."
+#| fig-alt: "Dot plot with intervals for the men's and women's email effects within ten customer segments. The intervals within each segment type overlap widely."
 #| fig-width: 6.5
 #| fig-height: 4.6
 chart_segments()
