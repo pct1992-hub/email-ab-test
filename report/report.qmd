@@ -1,6 +1,6 @@
 ---
 title: "Which email should the retailer send?"
-subtitle: "A randomized test on 64,000 customers. Draft for review."
+subtitle: "A randomized test on 64,000 customers"
 author: "Peter Thompson"
 date: 2026-12-27
 date-format: "MMMM D, YYYY"

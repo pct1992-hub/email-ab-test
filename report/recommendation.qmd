@@ -21,7 +21,7 @@ format:
 #show table.cell: set text(size: 9.5pt, hyphenate: false)
 #text(size: 17pt, weight: "bold")[Send the men's email, if it costs less than break-even]
 #v(-6pt)
-#text(fill: rgb("#666666"))[Recommendation for the marketing director. Draft for review. #h(1fr) Peter Thompson, December 27, 2026]
+#text(fill: rgb("#666666"))[Recommendation for the marketing director #h(1fr) Peter Thompson, December 27, 2026]
 #v(4pt)
 ```
 
