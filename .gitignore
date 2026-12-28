@@ -1,0 +1,14 @@
+# Passwords
+.Renviron
+
+# R session files
+.Rhistory
+.RData
+.Rproj.user/
+
+# Source data (download it from the link in analysis_plan.md)
+data/raw/
+
+# Private notes
+Email_AB_Test_Project_Context_Brief.md
+practice_questions.md
