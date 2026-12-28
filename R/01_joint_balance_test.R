@@ -9,6 +9,7 @@
 #
 # Rule from the analysis plan: a p-value below 0.01 means stop and investigate.
 # This script does not read the outcomes table.
+# Writes data/processed/joint_balance_test.csv.
 
 library(nnet)
 source("R/00_connect.R")   # run from the project folder
@@ -46,3 +47,9 @@ cat(sprintf("Customers: %d\n", nrow(customers)))
 cat(sprintf("Chi-square: %.2f on %d degrees of freedom\n", chi_square, df))
 cat(sprintf("p-value: %.3f\n", p_value))
 cat(if (p_value < 0.01) "Result: STOP AND INVESTIGATE\n" else "Result: OK\n")
+
+write.csv(
+  data.frame(customers = nrow(customers), chi_square = chi_square, degrees_of_freedom = df,
+             p_value = p_value),
+  "data/processed/joint_balance_test.csv", row.names = FALSE
+)

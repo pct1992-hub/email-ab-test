@@ -1,0 +1,95 @@
+---
+lang: en
+execute:
+  echo: false
+  warning: false
+  message: false
+format:
+  typst:
+    papersize: us-letter
+    margin:
+      x: 0.95in
+      y: 0.7in
+    fontsize: 10.5pt
+    fig-dpi: 300
+---
+
+```{=typst}
+#set document(title: "Send the men's email, if it costs less than break-even", author: "Peter Thompson")
+#set page(numbering: none)
+#set par(justify: false)
+#show table.cell: set text(size: 9.5pt, hyphenate: false)
+#text(size: 17pt, weight: "bold")[Send the men's email, if it costs less than break-even]
+#v(-6pt)
+#text(fill: rgb("#666666"))[Recommendation for the marketing director. Draft for review. #h(1fr) Peter Thompson, December 27, 2026]
+#v(4pt)
+```
+
+```{r}
+#| label: setup
+source("common.R")
+library(knitr)
+men   <- effect(mens_none)
+women <- effect(womens_none)
+gap   <- effect(mens_womens)
+at <- function(comparison, margin, column) {
+  row <- break_even[break_even$comparison == comparison & abs(break_even$margin - margin) < 1e-9, ]
+  stopifnot(nrow(row) == 1)
+  money(row[[column]])
+}
+```
+
+**Recommendation.** Send the men's merchandise email, not the women's, to everyone who bought within the past year. Before sending, check that its cost per email is below the break-even figure in the table below. Send the same email to all of these customers, because the test gives no reliable basis for targeting.
+
+## What the test found
+
+The retailer randomly split `r count(sum(sizes$customers))` recent customers into three groups: men's email, women's email, or no email. It then tracked spending for two weeks. The groups were alike before the email, so the differences afterward can be credited to the emails.
+
+```{r}
+#| label: findings
+#| tbl-colwidths: [22, 26, 26, 26]
+kable(
+  data.frame(
+    c("Men's email", "Women's email", "No email"),
+    c(money(men$first_group_average), money(women$first_group_average), money(men$second_group_average)),
+    c(money(men$difference, plus = TRUE), money(women$difference, plus = TRUE), ""),
+    c(money_range(men$lower_95, men$upper_95), money_range(women$lower_95, women$upper_95), "")
+  ),
+  col.names = c("", "Average spend per customer", "Extra spend from the email", "Likely range (95% interval)"),
+  align = "lrrr"
+)
+```
+
+- **Both emails raised spending,** and the men's raised it by `r money(gap$difference)` more per customer than the women's.
+- **That gap is the least certain result.** The true gap could plausibly be as small as `r money(gap$lower_95)` or as large as `r money(gap$upper_95)`.
+
+## What the men's email can cost and still pay
+
+The data has no profit margin or email cost, so use your own. The margins below are examples only. Margin means what is left of each extra dollar of sales after the cost of the goods.
+
+```{r}
+#| label: break-even
+#| tbl-colwidths: [22, 39, 39]
+m <- c(0.1, 0.3, 0.5)
+kable(
+  data.frame(paste0(100 * m, "%"),
+             sapply(m, function(x) at(mens_none, x, "highest_cost_cautious")),
+             sapply(m, function(x) at(mens_none, x, "highest_cost"))),
+  col.names = c("If your margin is", "Pays even at the cautious estimate, if it costs less than", "Pays at the best estimate, if it costs less than"),
+  align = "rrr"
+)
+```
+
+These figures leave out design costs, unsubscribes, and purchases that would have happened later anyway. All of those would lower them.
+
+## What we don't know
+
+- **Whether some customers should get a different email.** We checked by past purchases, recency, past-year spend, and new or existing customers. The test couldn't settle it either way.
+- **Whether the extra sales last.** Two weeks can't show whether customers bought more or only bought sooner.
+- **Whether this holds today.** This was one campaign by one retailer, in 2008 or earlier. The dollar amounts shouldn't be expected to carry over.
+
+## Next step
+
+Send it as a new test, not a one-time campaign. Keep a no-email group, track results for longer than two weeks, and record email costs and unsubscribes. If targeting matters, choose one customer question in advance and make the test large enough to answer it.
+
+*Independent project using public data from Kevin Hillstrom's 2008 MineThatData challenge. The full method and limitations are in the report.*

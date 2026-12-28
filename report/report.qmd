@@ -1,0 +1,322 @@
+---
+title: "Which email should the retailer send?"
+subtitle: "A randomized test on 64,000 customers. Draft for review."
+author: "Peter Thompson"
+date: 2026-12-27
+date-format: "MMMM D, YYYY"
+lang: en
+execute:
+  echo: false
+  warning: false
+  message: false
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-location: left
+    embed-resources: true
+    format-links: false
+    fig-dpi: 200
+  typst:
+    papersize: us-letter
+    margin:
+      x: 1in
+      y: 0.9in
+    fontsize: 10.5pt
+    toc: false
+    fig-dpi: 300
+---
+
+```{=typst}
+#set par(justify: false)
+#show table.cell: set text(size: 9.5pt, hyphenate: false)
+```
+
+```{r}
+#| label: setup
+source("common.R")
+library(knitr)
+
+men   <- effect(mens_none)
+women <- effect(womens_none)
+gap   <- effect(mens_womens)
+none_average <- men$second_group_average
+
+at_margin <- function(comparison, margin, column = "highest_cost") {
+  row <- break_even[break_even$comparison == comparison & abs(break_even$margin - margin) < 1e-9, ]
+  stopifnot(nrow(row) == 1)
+  row[[column]]
+}
+segment_p <- function(type) p_text(segment_tests$adjusted_p_value[segment_tests$segment_type == type])
+stopifnot(all(segment_tests$result == "Inconclusive"), all(effect_checks$agrees_about_zero),
+          all(lower_caps$lower_95 > 0), all(lower_caps$adjusted_p_value < 0.05))
+```
+
+## Summary
+
+**Send the men's email to every customer who bought within the past year, as long as it costs less than the break-even figure below.** The test gives no reliable basis for sending different emails to different customers.
+
+- **Both emails raised spending.** Over two weeks, the men's email added an estimated `r money(men$difference)` per customer (95% interval `r money_range(men$lower_95, men$upper_95)`), and the women's email added `r money(women$difference)` (`r money_range(women$lower_95, women$upper_95)`). Customers who got no email spent `r money(none_average)` on average.
+- **The men's email did better than the women's.** The estimated gap is `r money(gap$difference)` per customer (`r money_range(gap$lower_95, gap$upper_95)`). This is the least certain of the three results: the true gap could be only a few cents.
+- **Whether it pays depends on two numbers that the data doesn't include:** the retailer's margin and the cost of an email. At a 30% margin, for example, the men's email pays for itself if it costs less than `r money(at_margin(mens_none, 0.3))` per customer, or `r money(at_margin(mens_none, 0.3, "highest_cost_cautious"))` using the cautious end of the interval.
+- **The test couldn't settle whether some customers respond differently from others.** That is not the same as finding that everyone responds alike.
+
+This is an independent project using public data. The results come from one retailer and one campaign in 2008 or earlier, so the dollar amounts shouldn't be expected to carry over to another company.
+
+## The test
+
+A retailer randomly split `r count(sum(sizes$customers))` customers into three groups. All of them had bought within the past twelve months. One group got an email featuring men's merchandise, one got an email featuring women's merchandise, and one got no email. The retailer then recorded visits, purchases, and spending for two weeks.
+
+The data was published by Kevin Hillstrom as the [MineThatData E-Mail Analytics and Data Mining Challenge](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html) on March 20, 2008.
+
+**The main measure is spend per customer,** counting everyone in a group, including those who spent nothing. Averaging over buyers only would be misleading, because an email can change who buys.
+
+**The rules were fixed first.** The measure, comparisons, customer segments, and decision rules were written in `analysis_plan.md` and saved to GitHub before any results were calculated by email group.
+
+## Was the test fair?
+
+Yes, on every check in the plan. If the split was random, the three groups should be about the same size and look alike before the email. They were.
+
+- **Group sizes:** `r count(sizes$customers[sizes$email_group == "Mens E-Mail"])` customers got the men's email, `r count(sizes$customers[sizes$email_group == "Womens E-Mail"])` got the women's, and `r count(sizes$customers[sizes$email_group == "No E-Mail"])` got none. A fair three-way split would often be at least this uneven (p = `r p_text(sizes$p_value[1])`).
+- **Similar customers:** across `r nrow(balance)` characteristics known before the email, the largest standardized difference between groups was `r formatC(max(balance$largest_standardized_difference), format = "f", digits = 3)`. The plan called for a closer look at anything above 0.03. The full list is in the appendix.
+- **All characteristics together:** they don't predict which group a customer was in any better than chance would (p = `r p_text(joint$p_value)`).
+
+The data was also clean. No values were missing, no one had spending without a purchase, and no one had a purchase without a visit. The appendix covers a few oddities in the source file.
+
+## Did the emails raise spending?
+
+Yes, both did, and the men's email raised it more.
+
+```{r}
+#| label: fig-effects
+#| fig-cap: "Estimated effect on spend per customer, with 95% intervals. All three intervals are above zero, but the men's vs women's interval nearly reaches it."
+#| fig-alt: "Dot plot with intervals for three comparisons of spend per customer. Men's email vs no email is highest, then women's vs no email, then men's vs women's."
+#| fig-width: 6.5
+#| fig-height: 2.3
+chart_effects()
+```
+
+```{r}
+#| label: tbl-effects
+#| tbl-cap: "Spend per customer over two weeks. \"First\" and \"Second\" are the averages of the two groups, in the order named."
+main <- effects[match(comparisons, effects$comparison[effects$measure == "spend_per_customer"]), ]
+kable(
+  data.frame(main$comparison, money(main$first_group_average), money(main$second_group_average),
+             money(main$difference, plus = TRUE), money_range(main$lower_95, main$upper_95),
+             p_text(main$adjusted_p_value)),
+  col.names = c("Comparison", "First", "Second", "Difference", "95% interval", "Adjusted p"),
+  align = "lrrrrr"
+)
+```
+
+**How to read this.** The p-values come from Welch t-tests and are adjusted with the Holm method, because three comparisons give three chances of a false alarm. A result counts as clear if its adjusted p-value is below 0.05, and all three are. The intervals cover one comparison at a time and aren't adjusted.
+
+**These averages rest on few purchases.** Only `r count(spend_all$buyers)` of the `r count(spend_all$customers)` customers bought anything in the two weeks. Most customers spent nothing and a few spent hundreds of dollars, which is why the intervals are wide even with a test this large.
+
+### Do other methods agree?
+
+The plan named three checks. None changes a conclusion.
+
+```{r}
+#| label: tbl-checks
+#| tbl-cap: "95% intervals for the difference in spend per customer, by method"
+interval <- function(check) {
+  d <- effect_checks[effect_checks$check == check, ]
+  d <- d[match(comparisons, d$comparison), ]
+  money_range(d$lower_95, d$upper_95)
+}
+kable(
+  data.frame(comparisons, money_range(main$lower_95, main$upper_95), interval("bootstrap"),
+             interval("adjusted_regression")),
+  col.names = c("Comparison", "Welch (decides)", "Bootstrap", "Regression"),
+  align = "lrrr"
+)
+```
+
+- **Bootstrap:** 10,000 resamples of the customers in each group. This doesn't depend on the usual assumptions, which matters when most values are zero.
+- **Regression:** adjusts for recency, past-year spend, past purchases, area type, new-customer status, and channel.
+- **Capped spend:** the plan was to limit very large orders to the 99th percentile of buyers' spend. That turned out to be `r money(spend_all$buyers_99th_percentile, 0)`, the same as the largest order, so this check changed nothing and tells us nothing. Later checks with lower caps, at the 95th and 90th percentiles (`r paste(money(unique(lower_caps$cap), 0), collapse = " and ")`), led to the same conclusions. Those are exploratory, because they weren't in the plan.
+
+### How small an effect could the test detect?
+
+With about 21,333 customers per group, the test had an 80% chance of detecting a real difference of `r money(smallest_detectable(sum(sizes$customers) / 3, 0.05 / 3))` per customer under the strictest step of the Holm method, or `r money(smallest_detectable(sum(sizes$customers) / 3))` for a single comparison. The gap between the two emails (`r money(gap$difference)`) is smaller than both. The result still counts as clear under the plan, but a test this size could easily have missed a gap that small, and the interval around it is wide compared with the gap itself.
+
+## Visits and purchases
+
+Visits and purchases moved in the same direction as spending. The plan treats them as supporting evidence only.
+
+```{r}
+#| label: tbl-supporting
+#| tbl-cap: "Share of all customers in each group who visited the website and who bought"
+rates <- function(measure) {
+  m <- effect(mens_none, measure); w <- effect(womens_none, measure)
+  digits <- if (measure == "visit_rate") 1 else 2
+  c(percent(m$first_group_average, digits), percent(w$first_group_average, digits),
+    percent(m$second_group_average, digits))
+}
+kable(
+  rbind(c("Visited the website", rates("visit_rate")), c("Bought", rates("conversion_rate"))),
+  col.names = c("", "Men's email", "Women's email", "No email"), align = "lrrr"
+)
+stopifnot(all(effects$adjusted_p_value[effects$role == "supporting"] < 0.05))
+```
+
+All six differences between groups are clear after the Holm adjustment.
+
+## Do some customers respond differently?
+
+The test couldn't settle this, so the recommendation is the same for everyone.
+
+The plan named four ways to divide customers. For each one, a single test asked whether the emails' effects on spending differ between its groups. None passed after adjusting for four tests.
+
+```{r}
+#| label: tbl-segment-tests
+#| tbl-cap: "Do the email effects differ between the groups in each segment type?"
+kable(
+  data.frame(segment_tests$segment_type, p_text(segment_tests$p_value),
+             p_text(segment_tests$adjusted_p_value), segment_tests$result),
+  col.names = c("Segment type", "p-value", "Adjusted p-value", "Result"), align = "lrrl"
+)
+```
+
+```{r}
+#| label: fig-segments
+#| fig-cap: "Estimated effect of each email against no email, by segment, with 95% intervals. The four segment types are four views of the same customers. None of the differences between segments is reliable."
+#| fig-alt: "Dot plot with intervals for the men's and women's email effects within nine customer segments. The intervals within each segment type overlap widely."
+#| fig-width: 6.5
+#| fig-height: 4.6
+chart_segments()
+```
+
+**It is tempting to read more into this chart than it can support.** For example, the women's email shows an interval above zero for new customers but not for existing ones. That doesn't show that the two groups differ, and the direct test of that question didn't pass (adjusted p = `r segment_p("New or existing")`). Dividing customers into groups leaves fewer purchases in each, so these estimates are much less certain than the overall result.
+
+Sample sizes and intervals for every segment are in the appendix.
+
+## How much could each email cost and still pay?
+
+The data has no margin and no email cost, so this report can't say whether either campaign made money. It can say what would have to be true:
+
+> highest cost per email = margin × extra spend per customer
+
+Margin here means the share of each extra dollar of sales left after the cost of the goods and any other cost that rises with sales. **The margins below are what-if values, not estimates of this retailer's margin.**
+
+```{r}
+#| label: fig-break-even
+#| fig-cap: "Highest cost per email that still pays, by margin. Each line uses the estimated effect. The shaded band runs down to the cautious figure, which uses the low end of the 95% interval."
+#| fig-alt: "Two rising lines showing break-even cost per email by margin. The men's email line is above the women's email line at every margin."
+#| fig-width: 6.5
+#| fig-height: 3.2
+chart_break_even()
+```
+
+```{r}
+#| label: tbl-break-even
+#| tbl-cap: "Highest cost per email that still pays"
+show_margins <- c(0.1, 0.3, 0.5, 0.7)
+cell <- function(comparison, column) sapply(show_margins, function(m) money(at_margin(comparison, m, column), 3))
+kable(
+  data.frame(paste0(100 * show_margins, "%"),
+             cell(mens_none, "highest_cost"),   cell(mens_none, "highest_cost_cautious"),
+             cell(womens_none, "highest_cost"), cell(womens_none, "highest_cost_cautious")),
+  col.names = c("Margin", "Men's", "Men's, cautious", "Women's", "Women's, cautious"), align = "rrrrr"
+)
+```
+
+**If the two emails cost different amounts,** the men's email is still the better choice at a 30% margin until it costs about `r money(at_margin(mens_womens, 0.3), 2)` more than the women's. On the cautious figure, that falls to about `r money(at_margin(mens_womens, 0.3, "highest_cost_cautious"), 2)`.
+
+These figures cover only the cost of each email sent. Fixed costs such as design, customers lost to unsubscribes, and purchases that were only pulled forward would all lower them.
+
+## Recommendation
+
+1. **Send the men's email rather than the women's** to customers who bought within the past year. Both raised spending, and the men's raised it more. This follows the decision rule in the plan.
+2. **Check it against break-even first.** Multiply the real margin on extra sales by `r money(men$lower_95)`, the cautious estimate of extra spend, and again by `r money(men$difference)`, the best estimate.
+    - If an email costs less than the first figure, it pays even at the low end of the interval.
+    - If it costs something between the two, it probably pays, but the test is less sure.
+    - If it costs more than the second figure, the best estimate is that it loses money, so don't send it on these results.
+3. **Don't target by customer segment yet.** This test doesn't support it.
+
+## What to test next
+
+- **Run it longer.** Two weeks can't show whether the extra sales were new or only came early.
+- **Record costs and unsubscribes.** Both are needed to say whether an email is profitable.
+- **Separate the merchandise from the message.** The two emails differed in both, so this test can't say why the men's did better.
+- **Pick one targeting question in advance and size the test for it.** New against existing customers came closest here, but how the file defines a new customer needs to be understood first (see the appendix).
+
+```{r}
+#| label: tbl-follow-up
+#| tbl-cap: "Customers needed per group for an 80% chance of detecting a real difference"
+target <- c(0.25, 0.35, 0.50)
+rounded <- function(x) count(ceiling(x / 100) * 100)
+kable(
+  data.frame(money(target), rounded(customers_needed(target)), rounded(4 * customers_needed(target))),
+  col.names = c("Difference in spend per customer", "One email against another, or against none",
+                "One email's effect in two equal halves of the customers"),
+  align = "rrr"
+)
+```
+
+These assume the same spread of spending as this test and a single comparison at the 5% level. This test had about 21,300 customers per group.
+
+## Limitations
+
+- **One retailer, one campaign, 2008 or earlier.** The size of the effect won't carry over to other companies or to today's email habits.
+- **Two weeks of results.** Some purchases may only have been pulled forward, and longer-term effects aren't visible.
+- **No cost, margin, or unsubscribe data.** The real cost of sending an email is unknown.
+- **Recent customers only.** Nothing here applies to people who hadn't bought within the past year.
+- **Merchandise and message are mixed.** The test can't say why one email did better.
+- **The effect of sending, not reading.** The file doesn't say who opened the email.
+- **Other marketing is unknown.** The source doesn't say whether customers received anything else during the test.
+- **The results were already public.** They have been online since 2008, and some published results were known when the plan was written. None were used to make its choices, but the plan can't prove that.
+- **Amounts may be limited in the source.** Of the `r count(spend_all$buyers)` customers who bought, `r count(spend_all$customers_at_smallest)` spent exactly `r money(spend_all$smallest_spend)`, the lowest amount in the file, and `r count(spend_all$customers_at_largest)` spent exactly `r money(spend_all$largest_spend)`, the highest. The source doesn't explain this. If amounts were cut off at those values, the true averages would differ.
+
+{{< pagebreak >}}
+
+## Appendix
+
+### Results for every segment
+
+```{r}
+#| label: tbl-segments
+#| tbl-colwidths: [15, 18, 22, 11, 23, 11]
+#| tbl-cap: "Effect of each email against no email on spend per customer, by segment, with 95% intervals"
+rows  <- segments[segments$comparison == mens_none, ]
+rows2 <- segments[segments$comparison == womens_none, ]
+stopifnot(identical(rows$segment, rows2$segment))
+with_range <- function(d) paste0(money(d$difference, plus = TRUE), " (", money_range(d$lower_95, d$upper_95), ")")
+kable(
+  data.frame(ifelse(duplicated(rows$segment_type), "", rows$segment_type), rows$segment,
+             with_range(rows), count(rows$customers), with_range(rows2), count(rows2$customers)),
+  col.names = c("Segment type", "Segment", "Men's email", "Customers", "Women's email", "Customers"),
+  align = "llrrrr"
+)
+```
+
+All of these segments were planned. "Customers" counts the email group and the no-email group together. "Lowest third," "middle third," and "highest third" are equal groups by past-year spend.
+
+### How alike the groups were before the email
+
+```{r}
+#| label: tbl-balance
+#| tbl-cap: "Averages before the email. Except for the first two rows, each figure is a share of the group (0.55 means 55%)."
+average <- function(x) ifelse(balance$characteristic == "Past-year spend ($)",
+                              formatC(x, format = "f", digits = 2), formatC(x, format = "f", digits = 3))
+kable(
+  data.frame(gsub("$", "\\$", balance$characteristic, fixed = TRUE),
+             average(balance$mens_email), average(balance$womens_email), average(balance$no_email),
+             formatC(balance$largest_standardized_difference, format = "f", digits = 3)),
+  col.names = c("Characteristic", "Men's email", "Women's email", "No email", "Largest gap"),
+  align = "lrrrr"
+)
+```
+
+"Largest gap" is the standardized difference: the gap between the highest and lowest group, divided by the characteristic's typical spread.
+
+### Oddities in the source file
+
+- **The new-customer label looks unusual.** All `r count(labels_check$spent_500_or_more)` customers who spent `r money(500, 0)` or more in the past year are labeled new, and no one who bought both men's and women's merchandise spent less than `r money(200, 0)`. The source doesn't explain either pattern, so results by new or existing customer need extra care.
+- **Repeated rows.** `r count(quality$customers_affected[quality$check_number == 9])` rows (`r quality$percent_of_customers[quality$check_number == 9]`%) are identical to an earlier row. The file has no customer ID, so these could be similar customers or true duplicates. They were kept, as planned.
+- **A common lowest value.** `r count(quality$customers_affected[quality$check_number == 10])` customers have a past-year spend of exactly `r money(29.99)`, the lowest amount in the file.
+
+### How this was done
+
+The source is a single file. It was split by design into three related tables in PostgreSQL (customers, email assignments, and outcomes), as a company would store them. SQL checked the data and measured the effects, and R ran the statistical tests. The main results and the segment results were calculated in both, and they match. The code, the analysis plan, and the saved results are in the project repository.

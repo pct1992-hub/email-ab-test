@@ -12,3 +12,8 @@ data/raw/
 # Private notes
 Email_AB_Test_Project_Context_Brief.md
 practice_questions.md
+
+# Quarto working files
+.quarto/
+*_files/
+*.typ
