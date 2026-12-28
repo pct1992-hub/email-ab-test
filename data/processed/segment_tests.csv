@@ -1,0 +1,5 @@
+"segment_type","f_statistic","terms_tested","p_value","adjusted_p_value","result"
+"Past merchandise",1.72309557157286,4,0.141700268754744,0.425100806264232,"Inconclusive"
+"Recency",0.191921788122615,2,0.825371894885062,0.825371894885062,"Inconclusive"
+"Past-year spend",1.13182331161843,4,0.339333983605123,0.678667967210246,"Inconclusive"
+"New or existing",2.96482080897797,2,0.0515767928672701,0.20630717146908,"Inconclusive"
